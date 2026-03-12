@@ -15,16 +15,57 @@ interface Stats {
   errors: number
 }
 
-const chineseTexts = [
-  '熟能生巧，坚持练习才能提高打字速度。',
-  '打字是一项重要的技能，需要长期的练习和积累。',
-  '学习打字不仅能提高工作效率，还能锻炼手指的灵活性。',
-  '每天坚持练习十分钟，一个月后你会看到明显的进步。',
-  '正确的指法是快速打字的基础，要从一开始就养成好习惯。',
-  '打字时要保持放松的状态，不要过度紧张手指和手腕。',
-  '专注力和耐心是提高打字速度的关键因素。',
-  '通过不断练习，你的肌肉会形成记忆，打字会变得更加自然流畅。',
-]
+type ZhPracticeMode = 'short' | 'medium' | 'long'
+
+const zhTextPools: Record<ZhPracticeMode, string[]> = {
+  short: [
+    '熟能生巧，坚持练习才能提高打字速度。',
+    '打字是一项重要的技能，需要长期的练习和积累。',
+    '学习打字不仅能提高工作效率，还能锻炼手指的灵活性。',
+    '每天坚持练习十分钟，一个月后你会看到明显的进步。',
+    '正确的指法是快速打字的基础，要从一开始就养成好习惯。',
+    '打字时要保持放松的状态，不要过度紧张手指和手腕。',
+    '专注力和耐心是提高打字速度的关键因素。',
+    '通过不断练习，你的肌肉会形成记忆，打字会变得更加自然流畅。',
+  ],
+  medium: [
+    '今天我给自己安排了三十分钟打字训练，先专注准确率，再慢慢提升节奏，这样进步会更稳定。',
+    '当你保持正确坐姿并持续练习时，手指移动会越来越顺畅，输入中文也能做到又快又准。',
+    '练习过程中不要害怕犯错，每次及时纠正并复盘原因，下一轮输入就会明显比刚才更从容。',
+    '把常见词组反复敲打几遍后，你会发现大脑和手指配合更加默契，整段输入速度自然提升。',
+  ],
+  long: [
+    '很多人练习打字时只关注速度，却忽略了节奏和准确率。更有效的方法是先用稳定节拍输入完整段落，遇到错误立刻停下来修正，再继续保持均匀输出。长期坚持后，你会发现不仅速度提高了，长时间输入时手腕也更轻松。',
+    '如果你希望在工作学习中快速完成文字录入，可以把训练拆成多个阶段：先做基础指法和常用字练习，再进行三十到五十字短段落冲刺，最后挑战五十到一百字连续输入。这样的梯度训练能让你在保持准确率的前提下逐步突破瓶颈。',
+    '打字能力提升的关键不是一次练很久，而是每天都练并且有明确目标。你可以先设定本轮准确率达到百分之九十五以上，再尝试缩短完成时间，同时记录每次最容易出错的词组。经过几周积累，你会形成稳定习惯，输入效率也会越来越高。',
+  ],
+}
+
+const zhPracticeModeLabels: Record<ZhPracticeMode, string> = {
+  short: '短句',
+  medium: '30-50字',
+  long: '50-100字',
+}
+
+const getRandomItem = (texts: string[]) => {
+  if (texts.length === 0) return ''
+  return texts[Math.floor(Math.random() * texts.length)]
+}
+
+const getRandomIndex = (length: number) => {
+  if (length <= 0) return 0
+  return Math.floor(Math.random() * length)
+}
+
+const getRandomZhSelection = (mode: ZhPracticeMode) => {
+  const texts = zhTextPools[mode]
+  const index = getRandomIndex(texts.length)
+  return {
+    index,
+    text: texts[index] || '',
+  }
+}
+
 
 const englishTexts = [
   'The quick brown fox jumps over the lazy dog.',
@@ -38,8 +79,11 @@ const englishTexts = [
 ]
 
 const TypingPractice = () => {
+  const initialZhSelection = getRandomZhSelection('short')
   const [language, setLanguage] = useState<Language>('zh')
-  const [targetText, setTargetText] = useState(chineseTexts[0])
+  const [zhPracticeMode, setZhPracticeMode] = useState<ZhPracticeMode>('short')
+  const [selectedZhTextIndex, setSelectedZhTextIndex] = useState(initialZhSelection.index)
+  const [targetText, setTargetText] = useState(initialZhSelection.text)
   const [userInput, setUserInput] = useState('')
   const [status, setStatus] = useState<Status>('waiting')
   const [startTime, setStartTime] = useState<number | null>(null)
@@ -183,9 +227,13 @@ const TypingPractice = () => {
   }
 
   const nextPractice = () => {
-    const texts = language === 'zh' ? chineseTexts : englishTexts
-    const randomText = texts[Math.floor(Math.random() * texts.length)]
-    setTargetText(randomText)
+    if (language === 'zh') {
+      const selection = getRandomZhSelection(zhPracticeMode)
+      setSelectedZhTextIndex(selection.index)
+      setTargetText(selection.text)
+    } else {
+      setTargetText(getRandomItem(englishTexts))
+    }
     setStatus('typing')
     setUserInput('')
     setStartTime(Date.now())
@@ -199,9 +247,33 @@ const TypingPractice = () => {
 
   const switchLanguage = (newLang: Language) => {
     setLanguage(newLang)
-    const texts = newLang === 'zh' ? chineseTexts : englishTexts
-    const randomText = texts[Math.floor(Math.random() * texts.length)]
-    setTargetText(randomText)
+    if (newLang === 'zh') {
+      const texts = zhTextPools[zhPracticeMode]
+      const nextIndex = selectedZhTextIndex < texts.length ? selectedZhTextIndex : 0
+      setSelectedZhTextIndex(nextIndex)
+      setTargetText(texts[nextIndex] || '')
+    } else {
+      setTargetText(getRandomItem(englishTexts))
+    }
+    setUserInput('')
+    setStatus('waiting')
+    setStartTime(null)
+  }
+
+  const switchZhPracticeMode = (newMode: ZhPracticeMode) => {
+    setZhPracticeMode(newMode)
+    const selection = getRandomZhSelection(newMode)
+    setSelectedZhTextIndex(selection.index)
+    setTargetText(selection.text)
+    setUserInput('')
+    setStatus('waiting')
+    setStartTime(null)
+  }
+
+  const selectZhText = (index: number) => {
+    const texts = zhTextPools[zhPracticeMode]
+    setSelectedZhTextIndex(index)
+    setTargetText(texts[index] || '')
     setUserInput('')
     setStatus('waiting')
     setStartTime(null)
@@ -295,39 +367,149 @@ const TypingPractice = () => {
         >
           🇬🇧 English
         </button>
-        {language === 'zh' && (
-          <button
-            onClick={() => setShowPinyin(!showPinyin)}
-            style={{
-              padding: isMobileDevice ? '8px 20px' : '10px 24px',
-              fontSize: isMobileDevice ? '0.9rem' : '1rem',
-              backgroundColor: showPinyin ? '#10b981' : '#e5e7eb',
-              color: showPinyin ? 'white' : '#374151',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              fontWeight: showPinyin ? 'bold' : 'normal',
-              touchAction: 'manipulation',
-              transition: 'all 0.2s',
-            }}
-            onMouseOver={(e) => {
-              if (!showPinyin) {
-                e.currentTarget.style.backgroundColor = '#d1d5db'
-              }
-            }}
-            onMouseOut={(e) => {
-              if (!showPinyin) {
-                e.currentTarget.style.backgroundColor = '#e5e7eb'
-              }
-            }}
-          >
-            {showPinyin ? '✓ 显示拼音' : '显示拼音'}
-          </button>
-        )}
       </div>
 
       {status === 'waiting' && (
         <div style={{ textAlign: 'center' }}>
+          {language === 'zh' && (
+            <div style={{
+              marginBottom: '1.5rem',
+              backgroundColor: '#f8fafc',
+              border: '1px solid #e2e8f0',
+              borderRadius: '10px',
+              padding: isMobileDevice ? '12px' : '16px',
+            }}>
+              <div style={{
+                textAlign: 'center',
+                fontSize: isMobileDevice ? '0.9rem' : '1rem',
+                fontWeight: 'bold',
+                color: '#334155',
+                marginBottom: '0.9rem',
+              }}>
+                中文练习设置
+              </div>
+
+              <div style={{
+                display: 'flex',
+                justifyContent: 'center',
+                marginBottom: '1rem',
+              }}>
+                <button
+                  onClick={() => setShowPinyin(!showPinyin)}
+                  style={{
+                    padding: isMobileDevice ? '8px 20px' : '10px 24px',
+                    fontSize: isMobileDevice ? '0.9rem' : '1rem',
+                    backgroundColor: showPinyin ? '#10b981' : '#e5e7eb',
+                    color: showPinyin ? 'white' : '#374151',
+                    border: 'none',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontWeight: showPinyin ? 'bold' : 'normal',
+                    touchAction: 'manipulation',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseOver={(e) => {
+                    if (!showPinyin) {
+                      e.currentTarget.style.backgroundColor = '#d1d5db'
+                    }
+                  }}
+                  onMouseOut={(e) => {
+                    if (!showPinyin) {
+                      e.currentTarget.style.backgroundColor = '#e5e7eb'
+                    }
+                  }}
+                >
+                  {showPinyin ? '✓ 显示拼音' : '显示拼音'}
+                </button>
+              </div>
+
+              <div style={{
+                display: 'flex',
+                justifyContent: 'center',
+                gap: '10px',
+                marginBottom: '1rem',
+                flexWrap: 'wrap',
+              }}>
+                {(Object.keys(zhPracticeModeLabels) as ZhPracticeMode[]).map((mode) => (
+                  <button
+                    key={mode}
+                    onClick={() => switchZhPracticeMode(mode)}
+                    style={{
+                      padding: isMobileDevice ? '8px 20px' : '10px 24px',
+                      fontSize: isMobileDevice ? '0.9rem' : '1rem',
+                      backgroundColor: zhPracticeMode === mode ? '#8b5cf6' : '#e5e7eb',
+                      color: zhPracticeMode === mode ? 'white' : '#374151',
+                      border: 'none',
+                      borderRadius: '8px',
+                      cursor: 'pointer',
+                      fontWeight: zhPracticeMode === mode ? 'bold' : 'normal',
+                      touchAction: 'manipulation',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseOver={(e) => {
+                      if (zhPracticeMode !== mode) {
+                        e.currentTarget.style.backgroundColor = '#d1d5db'
+                      }
+                    }}
+                    onMouseOut={(e) => {
+                      if (zhPracticeMode !== mode) {
+                        e.currentTarget.style.backgroundColor = '#e5e7eb'
+                      }
+                    }}
+                  >
+                    {zhPracticeModeLabels[mode]}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{
+                textAlign: 'center',
+                color: '#6b7280',
+                fontSize: isMobileDevice ? '0.85rem' : '0.95rem',
+                marginBottom: '0.75rem',
+              }}>
+                当前可选句子：{zhTextPools[zhPracticeMode].length} 条（已选第 {selectedZhTextIndex + 1} 条）
+              </div>
+              <div style={{
+                display: 'flex',
+                justifyContent: 'center',
+                gap: '8px',
+                flexWrap: 'wrap',
+              }}>
+                {zhTextPools[zhPracticeMode].map((_, index) => (
+                  <button
+                    key={`${zhPracticeMode}-${index}`}
+                    onClick={() => selectZhText(index)}
+                    style={{
+                      padding: isMobileDevice ? '6px 14px' : '8px 16px',
+                      fontSize: isMobileDevice ? '0.85rem' : '0.95rem',
+                      backgroundColor: selectedZhTextIndex === index ? '#2563eb' : '#f3f4f6',
+                      color: selectedZhTextIndex === index ? 'white' : '#374151',
+                      border: 'none',
+                      borderRadius: '999px',
+                      cursor: 'pointer',
+                      fontWeight: selectedZhTextIndex === index ? 'bold' : 'normal',
+                      touchAction: 'manipulation',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseOver={(e) => {
+                      if (selectedZhTextIndex !== index) {
+                        e.currentTarget.style.backgroundColor = '#e5e7eb'
+                      }
+                    }}
+                    onMouseOut={(e) => {
+                      if (selectedZhTextIndex !== index) {
+                        e.currentTarget.style.backgroundColor = '#f3f4f6'
+                      }
+                    }}
+                  >
+                    第{index + 1}句
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <p style={{ fontSize: isMobileDevice ? '1rem' : '1.2rem', marginBottom: '2rem', color: '#666' }}>
             {isMobileDevice ? '点击开始，使用虚拟键盘输入' : '准备好了吗？点击开始按钮开始练习！'}
           </p>
